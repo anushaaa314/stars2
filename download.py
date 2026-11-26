@@ -8,7 +8,7 @@ print("running... ")
 
 BATCH_SIZE = 50000
 MIN_ROWS = 1000000
-RETRIES = 5
+RETRIES = 20
 OUTPUT = Path("gaia_fits_batches")
 OUTPUT.mkdir(exist_ok=True)
 Gaia.ROW_LIMIT = -1
@@ -40,12 +40,21 @@ while total_downloaded < MIN_ROWS:
         phot_g_mean_mag,
         phot_bp_mean_mag,
         phot_rp_mean_mag,
+        radial_velocity,
         teff_gspphot,
+        logg_gspphot,
+        mh_gspphot,
+        distance_gspphot,
         pmra, 
         pmdec, 
         classprob_dsc_combmod_star
     FROM gaiadr3.gaia_source
     WHERE random_index > {last_ri}
+        AND classprob_dsc_combmod_star > 0.8
+        AND visibility_periods_used >= 10
+        AND ruwe < 1.4
+        AND astrometric_params_solved IN (31, 95)
+        AND duplicated_source = FALSE
         AND parallax > 0 
         AND ra IS NOT NULL
         AND dec IS NOT NULL
@@ -53,11 +62,26 @@ while total_downloaded < MIN_ROWS:
         AND phot_bp_mean_mag IS NOT NULL 
         AND phot_rp_mean_mag IS NOT NULL
         AND teff_gspphot IS NOT NULL
+        AND logg_gspphot IS NOT NULL
+        AND radial_velocity IS NOT NULL
+        AND mh_gspphot IS NOT NULL
+        AND distance_gspphot > 0 
         AND pmra IS NOT NULL
         AND pmdec IS NOT NULL
-        AND (
-            classprob_dsc_combmod_star >= 0.8
-        )
+        AND parallax_over_error > 5
+        AND ra_error < 2
+        AND dec_error < 2
+        AND pmra_error < 1
+        AND pmdec_error < 1
+        AND phot_g_mean_flux_over_error > 10
+        AND phot_bp_mean_flux_over_error > 10
+        AND phot_rp_mean_flux_over_error > 10
+        AND classprob_dsc_combmod_star >= 0.8
+        AND teff_gspphot_upper - teff_gspphot_lower < 900
+        AND logg_gspphot_upper - logg_gspphot_lower < .9
+        AND mh_gspphot_upper - mh_gspphot_lower < 0.5
+        AND (distance_gspphot_upper - distance_gspphot_lower)
+            / distance_gspphot < 0.5
         ORDER BY random_index
     """
 
@@ -93,8 +117,8 @@ while total_downloaded < MIN_ROWS:
             print(f"attempt {attempt} failed: {noooooo}")
 
             if attempt < RETRIES:
-                print(f"Retrying in 20 seconds")
-                time.sleep(20)
+                print(f"Retrying in 15 seconds")
+                time.sleep(15)
 
     if not success: 
         print("ooop sorry gaia could not complete the batch")
