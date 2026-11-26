@@ -1,5 +1,4 @@
 from astroquery.gaia import Gaia
-import glob 
 from astropy.table import Table, vstack
 import time
 from pathlib import Path
