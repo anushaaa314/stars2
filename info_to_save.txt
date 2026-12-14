@@ -1,0 +1,47 @@
+    query = f"""
+    SELECT TOP {batch_size}
+        g.ra,
+        g.dec,
+        g.parallax,
+        g.source_id,
+        g.ref_epoch,
+        g.visibility_periods_used,
+        g.phot_g_mean_mag,
+        g.phot_bp_mean_mag,
+        g.phot_rp_mean_mag,
+        g.bp_rp,
+        r.rv_atm_param_star_teff,
+        r.rv_atm_param_star_logg,
+        r.rv_atm_param_star_fe_h,
+        g.classprob_dsc_combmod_star
+
+    FROM gaiadr4.gaia_source AS g
+    INNER JOIN gaiadr4.all_source_rvs AS r
+        ON g.source_id = r.source_id
+
+    WHERE 
+        g.classprob_dsc_combmod_star > 0.90
+        AND g.visibility_periods_used >= 10
+        AND g.ruwe < 1.32
+        AND g.unreliable_astrometry = FALSE
+        AND g.parallax IS NOT NULL
+        AND g.ra IS NOT NULL
+        AND g.dec IS NOT NULL
+        AND g.phot_g_mean_mag IS NOT NULL
+        AND g.phot_bp_mean_mag IS NOT NULL 
+        AND g.phot_rp_mean_mag IS NOT NULL
+        AND g.bp_rp IS NOT NULL
+        AND r.rv_atm_param_star_teff IS NOT NULL
+        AND r.rv_atm_param_star_logg IS NOT NULL   
+        AND r.rv_atm_param_star_fe_h IS NOT NULL
+        AND g.parallax_over_error > 5
+        AND g.parallax > 0
+        AND g.ra_error < 2
+        AND g.dec_error < 2
+        AND g.phot_g_mean_flux_over_error > 10
+        AND g.phot_bp_mean_flux_over_error > 10
+        AND g.phot_rp_mean_flux_over_error > 10
+        AND r.rv_atm_param_origin <> -1
+        {parallax_point}
+        ORDER BY g.parallax DESC, g.source_id ASC
+    """
